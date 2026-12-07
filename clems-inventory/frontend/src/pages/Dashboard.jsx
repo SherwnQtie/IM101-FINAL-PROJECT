@@ -43,7 +43,7 @@ export default function Dashboard({ go, isAdmin }) {
         </div>
         <div className="page-actions">
           {isAdmin && <button className="btn" onClick={() => go('staff')}>Manage staff</button>}
-          <button className="btn primary" onClick={() => go('transactions')}>Record stock move</button>
+          <button className="btn primary" onClick={() => go('transactions')}>{isAdmin ? 'Record stock move' : 'Record usage'}</button>
         </div>
       </header>
 

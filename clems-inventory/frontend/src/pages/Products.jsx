@@ -5,7 +5,7 @@ import { Empty, Field, Modal, money, qty, useToast } from '../ui.jsx';
 
 const blank = { sku: '', name: '', category_id: '', supplier_id: '', unit: 'pc', unit_cost: '', selling_price: '0', stock_qty: '0', reorder_level: '10', max_stock: '100' };
 
-export default function Products({ canManage }) {
+export default function Products({ isAdmin }) {
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [cats, setCats] = useState([]);
@@ -13,6 +13,7 @@ export default function Products({ canManage }) {
   const [search, setSearch] = useState('');
   const [cat, setCat] = useState('');
   const [form, setForm] = useState(null);
+  const [usage, setUsage] = useState(null);
 
   const load = () => api.get('products').then(setRows).catch((e) => toast(e.message, 'error'));
   useEffect(() => {
@@ -41,6 +42,22 @@ export default function Products({ canManage }) {
     }
   };
 
+  const recordUsage = async (e) => {
+    e.preventDefault();
+    try {
+      const result = await api.post('transactions', {
+        type: 'OUT',
+        notes: usage.notes,
+        items: [{ product_id: String(usage.product.id), quantity: usage.quantity }],
+      });
+      toast(`${result.reference_no} recorded`);
+      setUsage(null);
+      load();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  };
+
   const remove = async (p) => {
     if (!confirm(`Remove ${p.name}?`)) return;
     try {
@@ -55,8 +72,8 @@ export default function Products({ canManage }) {
   return (
     <div className="page">
       <header className="page-head">
-        <div><h1>Products</h1><p className="muted">{rows.length} items on the shelf.</p></div>
-        {canManage && <button className="btn primary" onClick={() => setForm({ ...blank, category_id: cats[0]?.id ?? '' })}>Add product</button>}
+        <div><h1>Products</h1><p className="muted">{rows.length} items on the shelf. {isAdmin ? 'Manage products and receive stock.' : 'Record the quantities your team uses.'}</p></div>
+        {isAdmin && <button className="btn primary" onClick={() => setForm({ ...blank, category_id: cats[0]?.id ?? '' })}>Add product</button>}
       </header>
 
       <div className="toolbar">
@@ -72,7 +89,7 @@ export default function Products({ canManage }) {
       ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Level</th><th>Product</th><th>Category</th><th className="num">In stock</th><th className="num">Cost</th><th className="num">Price</th>{canManage && <th />}</tr></thead>
+            <thead><tr><th>Level</th><th>Product</th><th>Category</th><th className="num">In stock</th><th className="num">Cost</th><th className="num">Price</th><th /></tr></thead>
             <tbody>
               {shown.map((p) => {
                 const low = Number(p.stock_qty) <= Number(p.reorder_level);
@@ -84,12 +101,16 @@ export default function Products({ canManage }) {
                     <td className={`num ${low ? 'low-text' : ''}`}>{qty(p.stock_qty)} {p.unit}{low && <small className="block">reorder at {qty(p.reorder_level)}</small>}</td>
                     <td className="num">{money(p.unit_cost)}</td>
                     <td className="num">{Number(p.selling_price) ? money(p.selling_price) : '—'}</td>
-                    {canManage && (
-                      <td className="actions">
-                        <button className="link" onClick={() => setForm({ ...p, supplier_id: p.supplier_id ?? '' })}>Edit</button>
-                        <button className="link danger" onClick={() => remove(p)}>Remove</button>
-                      </td>
-                    )}
+                    <td className="actions">
+                      {isAdmin ? (
+                        <>
+                          <button className="link" onClick={() => setForm({ ...p, supplier_id: p.supplier_id ?? '' })}>Edit</button>
+                          <button className="link danger" onClick={() => remove(p)}>Remove</button>
+                        </>
+                      ) : (
+                        <button className="link" onClick={() => setUsage({ product: p, quantity: '', notes: '' })}>Record usage</button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -124,6 +145,27 @@ export default function Products({ canManage }) {
             <div className="form-actions span">
               <button type="button" className="btn" onClick={() => setForm(null)}>Cancel</button>
               <button className="btn primary">Save product</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {usage && (
+        <Modal title={`Record ${usage.product.name} usage`} onClose={() => setUsage(null)}>
+          <form onSubmit={recordUsage}>
+            <p className="muted">Current stock: {qty(usage.product.stock_qty)} {usage.product.unit}</p>
+            <div className="grid one">
+              <Field label={`Quantity used (${usage.product.unit})`}>
+                <input type="number" step="0.01" min="0.01" max={usage.product.stock_qty} value={usage.quantity}
+                  onChange={(e) => setUsage({ ...usage, quantity: e.target.value })} required />
+              </Field>
+              <Field label="Note">
+                <input value={usage.notes} onChange={(e) => setUsage({ ...usage, notes: e.target.value })} placeholder="Optional" />
+              </Field>
+            </div>
+            <div className="form-actions">
+              <button type="button" className="btn" onClick={() => setUsage(null)}>Cancel</button>
+              <button className="btn primary">Save usage</button>
             </div>
           </form>
         </Modal>

@@ -57,8 +57,8 @@ export default function App() {
       </aside>
       <main className="main">
         {page === 'dashboard' && <Dashboard go={setPage} isAdmin={user.role === 'admin'} />}
-        {page === 'products' && <Products canManage={user.role === 'admin'} />}
-        {page === 'transactions' && <Transactions />}
+        {page === 'products' && <Products isAdmin={user.role === 'admin'} />}
+        {page === 'transactions' && <Transactions isAdmin={user.role === 'admin'} />}
         {page === 'staff' && user.role === 'admin' && <Staff />}
         {page === 'categories' && (
           <Lookups key="c" endpoint="categories" title="Categories" noun="category"

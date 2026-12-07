@@ -34,7 +34,30 @@ function body(): array {
 }
 
 function current_user(): array {
-    if (empty($_SESSION['user'])) fail('Please sign in to continue.', 401);
+    if (!isset($_SESSION['user']) || !is_array($_SESSION['user'])) {
+        fail('Please sign in to continue.', 401);
+    }
+
+    $sessionUser = $_SESSION['user'];
+    if (empty($sessionUser['id']) || empty($sessionUser['username'])) {
+        unset($_SESSION['user']);
+        fail('Please sign in to continue.', 401);
+    }
+
+    $st = db()->prepare('SELECT id, full_name, username, role FROM users WHERE id = ? AND username = ?');
+    $st->execute([(int)$sessionUser['id'], (string)$sessionUser['username']]);
+    $user = $st->fetch();
+    if (!$user) {
+        unset($_SESSION['user']);
+        fail('Your account is no longer available. Please sign in again.', 401);
+    }
+
+    $_SESSION['user'] = [
+        'id' => (int)$user['id'],
+        'full_name' => $user['full_name'],
+        'username' => $user['username'],
+        'role' => $user['role'],
+    ];
     return $_SESSION['user'];
 }
 

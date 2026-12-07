@@ -1,11 +1,8 @@
--- Clem's Caffeinated Inventory and Stock Transaction System
--- Import in phpMyAdmin: just import this file (it creates the database).
-
 CREATE DATABASE IF NOT EXISTS clems_inventory
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE clems_inventory;
 
--- 1. users: people who can sign in
+
 CREATE TABLE users (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   full_name     VARCHAR(100) NOT NULL,
@@ -15,14 +12,14 @@ CREATE TABLE users (
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- 2. categories: groups of products (beans, milk, cups...)
+
 CREATE TABLE categories (
   id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name        VARCHAR(80) NOT NULL UNIQUE,
   description VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
--- 3. suppliers: who we buy from
+
 CREATE TABLE suppliers (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name           VARCHAR(120) NOT NULL,
@@ -32,7 +29,7 @@ CREATE TABLE suppliers (
   address        VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
--- 4. products: every item on the shelf
+
 CREATE TABLE products (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   sku           VARCHAR(40)  NOT NULL UNIQUE,
@@ -51,7 +48,7 @@ CREATE TABLE products (
   CONSTRAINT fk_products_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- 5. stock_transactions: one row per stock movement (the receipt)
+
 CREATE TABLE stock_transactions (
   id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   reference_no VARCHAR(30) NOT NULL UNIQUE,
@@ -64,7 +61,7 @@ CREATE TABLE stock_transactions (
   CONSTRAINT fk_tx_user     FOREIGN KEY (user_id)     REFERENCES users(id)
 ) ENGINE=InnoDB;
 
--- 6. transaction_items: the product lines inside each transaction
+
 CREATE TABLE transaction_items (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   transaction_id INT UNSIGNED NOT NULL,
@@ -99,3 +96,5 @@ INSERT INTO products (sku,name,category_id,supplier_id,unit,unit_cost,selling_pr
  ('CUP-12-HOT','12oz Hot Cup',4,3,'pc',3.50,0,420,200,1000),
  ('LID-12-HOT','12oz Hot Lid',4,3,'pc',1.25,0,150,200,1000),
  ('PAS-CRS-001','Butter Croissant',5,NULL,'pc',38.00,75.00,22,10,40);
+
+DROP TABLE IF EXISTS payments;

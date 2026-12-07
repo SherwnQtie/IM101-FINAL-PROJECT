@@ -286,6 +286,8 @@ function handle_transactions(string $method, ?int $id, array $user): void {
         $type  = $b['type'] ?? '';
         $lines = $b['items'] ?? [];
         if (!in_array($type, ['IN', 'OUT', 'ADJUST'], true)) fail('Pick a transaction type.', 422);
+        if ($type === 'IN' && ($user['role'] ?? '') !== 'admin') fail('Only admins can receive new stock.', 403);
+        if (($user['role'] ?? '') !== 'admin' && $type !== 'OUT') fail('Staff can only record stock usage.', 403);
         if (!is_array($lines) || count($lines) === 0)         fail('Add at least one product.', 422);
 
         $pdo->beginTransaction();

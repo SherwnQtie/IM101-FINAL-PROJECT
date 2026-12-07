@@ -6,7 +6,7 @@ const LABEL = { IN: 'Received', OUT: 'Used', ADJUST: 'Counted' };
 const FILTERS = [['', 'All'], ['IN', 'Received'], ['OUT', 'Used'], ['ADJUST', 'Counted']];
 const newLine = () => ({ product_id: '', quantity: '', unit_cost: '' });
 
-export default function Transactions() {
+export default function Transactions({ isAdmin }) {
   const toast = useToast();
   const [rows, setRows] = useState([]);
   const [type, setType] = useState('');
@@ -24,7 +24,7 @@ export default function Transactions() {
 
   const openNew = () => {
     api.get('products').then(setProducts).catch(() => {}); // refresh stock numbers
-    setDraft({ type: 'IN', supplier_id: '', notes: '', items: [newLine()] });
+    setDraft({ type: isAdmin ? 'IN' : 'OUT', supplier_id: '', notes: '', items: [newLine()] });
   };
 
   const setLine = (i, patch) =>
@@ -54,7 +54,7 @@ export default function Transactions() {
     <div className="page">
       <header className="page-head">
         <div><h1>Stock moves</h1><p className="muted">Every delivery, use, and recount, newest first.</p></div>
-        <button className="btn primary" onClick={openNew}>New stock move</button>
+        <button className="btn primary" onClick={openNew}>{isAdmin ? 'New stock move' : 'Record usage'}</button>
       </header>
 
       <div className="chips">
@@ -89,7 +89,7 @@ export default function Transactions() {
         <Modal title="New stock move" onClose={() => setDraft(null)} wide>
           <form onSubmit={submit}>
             <div className="seg" role="radiogroup" aria-label="Type of stock move">
-              {['IN', 'OUT', 'ADJUST'].map((t) => (
+              {(isAdmin ? ['IN', 'OUT', 'ADJUST'] : ['OUT']).map((t) => (
                 <button type="button" key={t} role="radio" aria-checked={draft.type === t}
                         className={draft.type === t ? 'on' : ''} onClick={() => setDraft({ ...draft, type: t })}>
                   {t === 'IN' ? 'Receive delivery' : t === 'OUT' ? 'Use stock' : 'Recount'}
